@@ -1,0 +1,124 @@
+version: 2
+
+models:
+  - name: int_daily_tank_volume
+    description: >
+      Daily end-of-day inventory snapshot per tank. Collapses hourly readings from
+      stg_tank_readings by selecting the last reading of each calendar day (closing volume).
+      This is the standard convention for tank inventory reporting and forms the basis
+      for utilisation calculations in mart_tank_utilisation.
+    columns:
+      - name: tank_id
+        description: "Foreign key to stg_tanks."
+        tests:
+          - not_null
+      - name: reading_date
+        description: "The calendar date of the snapshot."
+        tests:
+          - not_null
+      - name: closing_volume_m3
+        description: "Volume in the tank at the end of the day (last hourly reading), in cubic metres."
+        tests:
+          - not_null
+      - name: closing_temp_c
+        description: "Product temperature at end of day, in degrees Celsius."
+        tests:
+          - not_null
+      - name: hourly_reading_count
+        description: "Number of hourly readings available for this tank on this date. Expected to be 24 for complete days."
+        tests:
+          - not_null
+
+  - name: int_delivery_enriched
+    description: >
+      Wide delivery fact table. Joins every delivery with its associated product, tank,
+      and customer attributes to produce a single denormalised source for all mart models.
+      Also derives weight (kg), delivery month/year integers, and quarter for time-based analysis.
+    columns:
+      - name: delivery_id
+        description: "Primary key. Unique delivery identifier."
+        tests:
+          - not_null
+          - unique
+      - name: direction
+        description: "Inbound (product arriving at terminal) or outbound (product leaving)."
+        tests:
+          - not_null
+      - name: volume_m3
+        description: "Volume transferred, in cubic metres."
+        tests:
+          - not_null
+      - name: weight_kg
+        description: "Volume converted to weight using product density. weight_kg = volume_m3 * density_kg_l * 1000."
+        tests:
+          - not_null
+      - name: delivery_datetime
+        description: "Full timestamp of the delivery."
+        tests:
+          - not_null
+      - name: delivery_date
+        description: "Date of the delivery."
+        tests:
+          - not_null
+      - name: mode
+        description: "Transport mode: vessel or truck."
+        tests:
+          - not_null
+      - name: vessel_name
+        description: "Vessel name for vessel deliveries; NULL for truck."
+      - name: product_id
+        description: "Product identifier."
+        tests:
+          - not_null
+      - name: product_name
+        description: "Full product name."
+        tests:
+          - not_null
+      - name: product_category
+        description: "Product category: chemicals, biofuels, or base oils."
+        tests:
+          - not_null
+      - name: density_kg_l
+        description: "Product density used for weight calculation."
+        tests:
+          - not_null
+      - name: tank_id
+        description: "Tank identifier."
+        tests:
+          - not_null
+      - name: tank_name
+        description: "Tank name."
+        tests:
+          - not_null
+      - name: tank_location
+        description: "Terminal zone of the tank."
+        tests:
+          - not_null
+      - name: customer_id
+        description: "Customer identifier."
+      - name: customer_name
+        description: "Customer company name."
+      - name: customer_country
+        description: "Customer country of headquarters."
+      - name: customer_sector
+        description: "Customer industry classification."
+      - name: delivery_month
+        description: "First day of the delivery month (e.g. 2023-03-01), for monthly grain aggregations."
+        tests:
+          - not_null
+      - name: delivery_year
+        description: "First day of the delivery year (e.g. 2023-01-01)."
+        tests:
+          - not_null
+      - name: year_num
+        description: "Year as integer (e.g. 2023)."
+        tests:
+          - not_null
+      - name: month_num
+        description: "Month as integer 1–12."
+        tests:
+          - not_null
+      - name: quarter_num
+        description: "Quarter as integer 1–4."
+        tests:
+          - not_null

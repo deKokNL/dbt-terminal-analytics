@@ -1,0 +1,290 @@
+version: 2
+
+models:
+  - name: mart_tank_utilisation
+    description: >
+      Daily tank utilisation mart. One row per tank per day showing closing inventory volume
+      as a percentage of tank capacity. Includes utilisation banding for conditional formatting
+      and all dimension attributes needed for Power BI slicing without additional joins.
+      Grain: tank_id × reading_date.
+    columns:
+      - name: reading_date
+        description: "Date of the end-of-day inventory snapshot."
+        tests:
+          - not_null
+      - name: tank_id
+        description: "Tank identifier."
+        tests:
+          - not_null
+      - name: tank_name
+        description: "Human-readable tank name."
+        tests:
+          - not_null
+      - name: tank_location
+        description: "Terminal zone (North Jetty, South Jetty, East Yard, West Yard)."
+        tests:
+          - not_null
+      - name: capacity_m3
+        description: "Tank maximum capacity in cubic metres."
+        tests:
+          - not_null
+      - name: product_id
+        description: "Product stored in this tank."
+        tests:
+          - not_null
+      - name: product_name
+        description: "Full product name."
+        tests:
+          - not_null
+      - name: product_category
+        description: "Product category: chemicals, biofuels, or base oils."
+        tests:
+          - not_null
+      - name: closing_volume_m3
+        description: "Inventory volume at end of day in cubic metres."
+        tests:
+          - not_null
+      - name: closing_temp_c
+        description: "Product temperature at end of day in degrees Celsius."
+        tests:
+          - not_null
+      - name: hourly_reading_count
+        description: "Number of hourly readings available for this tank on this date. Normally 24."
+        tests:
+          - not_null
+      - name: utilisation_pct
+        description: "Closing volume as a proportion of tank capacity (0.00–1.00)."
+        tests:
+          - not_null
+      - name: utilisation_band
+        description: "Categorical utilisation level for conditional formatting."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["Near Full", "Normal", "Low", "Critical Low"]
+      - name: reading_month
+        description: "First day of the reading month, for monthly aggregations."
+        tests:
+          - not_null
+      - name: year_num
+        description: "Year as integer."
+        tests:
+          - not_null
+      - name: month_num
+        description: "Month as integer 1–12."
+        tests:
+          - not_null
+      - name: quarter_num
+        description: "Quarter as integer 1–4."
+        tests:
+          - not_null
+
+  - name: mart_throughput
+    description: >
+      Monthly throughput aggregated by product category, direction, customer country, and
+      transport mode. Kept at medium grain so all Power BI slicers work without
+      pre-aggregating everything in SQL. Grain: delivery_month × product_category × direction
+      × customer_country × mode.
+    columns:
+      - name: delivery_month
+        description: "First day of the month for this aggregation."
+        tests:
+          - not_null
+      - name: year_num
+        description: "Year as integer."
+        tests:
+          - not_null
+      - name: month_num
+        description: "Month as integer 1–12."
+        tests:
+          - not_null
+      - name: quarter_num
+        description: "Quarter as integer 1–4."
+        tests:
+          - not_null
+      - name: product_category
+        description: "Product category: chemicals, biofuels, or base oils."
+        tests:
+          - not_null
+      - name: product_name
+        description: "Full product name."
+        tests:
+          - not_null
+      - name: direction
+        description: "Inbound or outbound."
+        tests:
+          - not_null
+      - name: customer_country
+        description: "Country of the customer counterparty."
+      - name: mode
+        description: "Transport mode: vessel or truck."
+        tests:
+          - not_null
+      - name: delivery_count
+        description: "Number of individual deliveries in this group."
+        tests:
+          - not_null
+      - name: total_volume_m3
+        description: "Total volume transferred in cubic metres."
+        tests:
+          - not_null
+      - name: total_weight_kg
+        description: "Total weight transferred in kilograms."
+        tests:
+          - not_null
+      - name: unique_customers
+        description: "Count of distinct customers contributing to this group."
+        tests:
+          - not_null
+      - name: tanks_used
+        description: "Count of distinct tanks involved in this group."
+        tests:
+          - not_null
+
+  - name: mart_delivery_performance
+    description: >
+      Delivery-level operational fact table for drill-through analysis. Extends
+      int_delivery_enriched with days_since_last_delivery (per tank) and a
+      transport mode group label. Grain: one row per delivery.
+    columns:
+      - name: delivery_id
+        description: "Primary key. Unique delivery identifier."
+        tests:
+          - not_null
+          - unique
+      - name: delivery_datetime
+        description: "Full timestamp of the delivery."
+        tests:
+          - not_null
+      - name: delivery_date
+        description: "Date of delivery."
+        tests:
+          - not_null
+      - name: delivery_month
+        description: "First day of the delivery month."
+        tests:
+          - not_null
+      - name: year_num
+        description: "Year as integer."
+        tests:
+          - not_null
+      - name: month_num
+        description: "Month as integer 1–12."
+        tests:
+          - not_null
+      - name: quarter_num
+        description: "Quarter as integer 1–4."
+        tests:
+          - not_null
+      - name: direction
+        description: "Inbound or outbound."
+        tests:
+          - not_null
+      - name: mode
+        description: "Transport mode: vessel or truck."
+        tests:
+          - not_null
+      - name: vessel_name
+        description: "Vessel name for vessel deliveries; NULL for truck."
+      - name: tank_id
+        description: "Tank identifier."
+        tests:
+          - not_null
+      - name: tank_name
+        description: "Tank name."
+        tests:
+          - not_null
+      - name: tank_location
+        description: "Terminal zone of the tank."
+        tests:
+          - not_null
+      - name: product_id
+        description: "Product identifier."
+        tests:
+          - not_null
+      - name: product_name
+        description: "Full product name."
+        tests:
+          - not_null
+      - name: product_category
+        description: "Product category."
+        tests:
+          - not_null
+      - name: volume_m3
+        description: "Volume transferred in cubic metres."
+        tests:
+          - not_null
+      - name: weight_kg
+        description: "Volume converted to weight in kilograms."
+        tests:
+          - not_null
+      - name: customer_id
+        description: "Customer identifier."
+      - name: customer_name
+        description: "Customer company name."
+      - name: customer_country
+        description: "Customer country."
+      - name: customer_sector
+        description: "Customer industry classification."
+      - name: prev_delivery_datetime
+        description: "Timestamp of the previous delivery to the same tank. NULL for the first delivery."
+      - name: days_since_last_delivery
+        description: "Integer number of days between this delivery and the previous delivery to the same tank. NULL for the first delivery per tank."
+      - name: transport_mode_group
+        description: "Simplified transport group: Maritime (vessel) or Road (truck)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["Maritime", "Road"]
+
+  - name: mart_product_mix
+    description: >
+      Monthly product mix by category and direction. Shows volume share and implied storage
+      revenue per product category. Notional tariff rates are illustrative only (chemicals
+      $8.50/m3, biofuels $6.00/m3, base oils $7.25/m3) and do not represent actual market
+      rates. Grain: delivery_month × product_category × direction.
+    columns:
+      - name: delivery_month
+        description: "First day of the month."
+        tests:
+          - not_null
+      - name: year_num
+        description: "Year as integer."
+        tests:
+          - not_null
+      - name: month_num
+        description: "Month as integer 1–12."
+        tests:
+          - not_null
+      - name: quarter_num
+        description: "Quarter as integer 1–4."
+        tests:
+          - not_null
+      - name: product_category
+        description: "Product category: chemicals, biofuels, or base oils."
+        tests:
+          - not_null
+      - name: direction
+        description: "Inbound or outbound."
+        tests:
+          - not_null
+      - name: total_volume_m3
+        description: "Total volume in cubic metres for this category, month, and direction."
+        tests:
+          - not_null
+      - name: total_weight_kg
+        description: "Total weight in kilograms."
+        tests:
+          - not_null
+      - name: delivery_count
+        description: "Number of deliveries in this group."
+        tests:
+          - not_null
+      - name: volume_share_pct
+        description: "This category's share of total volume for the month and direction (0.00–1.00)."
+        tests:
+          - not_null
+      - name: implied_revenue_usd
+        description: "Notional handling revenue in USD. Calculated as total_volume_m3 × illustrative tariff rate per category."
+        tests:
+          - not_null

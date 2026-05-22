@@ -1,0 +1,174 @@
+version: 2
+
+models:
+  - name: stg_tanks
+    description: "Cleaned and renamed tank master data. Each row represents one storage tank dedicated to a single product."
+    columns:
+      - name: tank_id
+        description: "Primary key. Unique identifier for the tank (e.g. T-101)."
+        tests:
+          - not_null
+          - unique
+      - name: tank_name
+        description: "Human-readable name for the tank."
+        tests:
+          - not_null
+      - name: capacity_m3
+        description: "Maximum storage capacity in cubic metres."
+        tests:
+          - not_null
+      - name: product_id
+        description: "Foreign key to stg_products. The single product this tank is dedicated to."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: tank_location
+        description: "Terminal zone: North Jetty, South Jetty, East Yard, or West Yard."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["North Jetty", "South Jetty", "East Yard", "West Yard"]
+
+  - name: stg_products
+    description: "Cleaned and renamed product master data. Covers all liquid products handled at the terminal."
+    columns:
+      - name: product_id
+        description: "Primary key. Unique product identifier (e.g. P001)."
+        tests:
+          - not_null
+          - unique
+      - name: product_name
+        description: "Full product name (e.g. Methanol, FAME Biodiesel, Group II Base Oil)."
+        tests:
+          - not_null
+      - name: category
+        description: "Product category grouping."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["chemicals", "biofuels", "base oils"]
+      - name: density_kg_l
+        description: "Product density in kg per litre. Used to convert volume (m3) to weight (kg)."
+        tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Cleaned and renamed customer master data. Represents all counterparties that move product through the terminal."
+    columns:
+      - name: customer_id
+        description: "Primary key. Unique customer identifier (e.g. C001)."
+        tests:
+          - not_null
+          - unique
+      - name: customer_name
+        description: "Full company name."
+        tests:
+          - not_null
+      - name: country
+        description: "Country where the customer is headquartered."
+        tests:
+          - not_null
+      - name: sector
+        description: "Customer industry classification."
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "Chemicals Distributor"
+                - "Blending Plant"
+                - "Shipping Company"
+                - "Refinery"
+                - "Fuel Retailer"
+
+  - name: stg_deliveries
+    description: "Cleaned delivery records with correctly typed timestamps and derived date fields. Each row is one inbound or outbound liquid transfer."
+    columns:
+      - name: delivery_id
+        description: "Primary key. Unique delivery identifier (e.g. D00001)."
+        tests:
+          - not_null
+          - unique
+      - name: tank_id
+        description: "Foreign key to stg_tanks."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_tanks')
+              field: tank_id
+      - name: product_id
+        description: "Foreign key to stg_products."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: customer_id
+        description: "Foreign key to stg_customers."
+        tests:
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: direction
+        description: "Whether product is arriving at the terminal (inbound) or leaving (outbound)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["inbound", "outbound"]
+      - name: volume_m3
+        description: "Volume transferred in this delivery, in cubic metres."
+        tests:
+          - not_null
+      - name: delivery_datetime
+        description: "Full timestamp of when the delivery occurred."
+        tests:
+          - not_null
+      - name: delivery_date
+        description: "Date portion of delivery_datetime, derived for easier date-based joins and aggregations."
+        tests:
+          - not_null
+      - name: mode
+        description: "Transport mode used for this delivery."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["vessel", "truck"]
+      - name: vessel_name
+        description: "Name of the vessel for vessel-mode deliveries. NULL for truck deliveries."
+
+  - name: stg_tank_readings
+    description: "Hourly tank inventory snapshots. Each row captures the volume and temperature in one tank at one point in time."
+    columns:
+      - name: reading_id
+        description: "Primary key. Unique reading identifier (e.g. R00000001)."
+        tests:
+          - not_null
+          - unique
+      - name: tank_id
+        description: "Foreign key to stg_tanks."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_tanks')
+              field: tank_id
+      - name: reading_datetime
+        description: "Full timestamp of the reading (truncated to the hour)."
+        tests:
+          - not_null
+      - name: reading_date
+        description: "Date portion of reading_datetime, derived for daily aggregations."
+        tests:
+          - not_null
+      - name: reading_hour
+        description: "Hour of the reading (0–23), extracted for time-of-day analysis."
+        tests:
+          - not_null
+      - name: volume_m3
+        description: "Volume of product in the tank at this reading, in cubic metres."
+        tests:
+          - not_null
+      - name: temperature_celsius
+        description: "Product temperature inside the tank in degrees Celsius."
+        tests:
+          - not_null

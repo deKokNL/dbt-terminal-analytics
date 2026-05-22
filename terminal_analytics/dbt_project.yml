@@ -1,0 +1,22 @@
+name: 'terminal_analytics'
+version: '1.0.0'
+config-version: 2
+
+profile: 'terminal_analytics'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+docs-paths: ["docs"]
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  terminal_analytics:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

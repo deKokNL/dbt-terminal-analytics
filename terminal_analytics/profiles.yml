@@ -1,0 +1,7 @@
+terminal_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../.tmp/terminal.duckdb"
+      threads: 1
